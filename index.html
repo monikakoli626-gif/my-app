@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Pro Todo App</title>
+  <style>
+    body {
+      font-family: Arial;
+      background: linear-gradient(135deg,#667eea,#764ba2);
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      height:100vh;
+      margin:0;
+      color:#333;
+    }
+
+    .container {
+      background:white;
+      padding:20px;
+      border-radius:15px;
+      width:350px;
+      box-shadow:0 10px 30px rgba(0,0,0,0.2);
+      text-align:center;
+    }
+
+    input, button {
+      padding:10px;
+      margin:5px;
+      border-radius:8px;
+      border:none;
+      outline:none;
+    }
+
+    input {
+      width:80%;
+      border:1px solid #ccc;
+    }
+
+    button {
+      cursor:pointer;
+      background:#667eea;
+      color:white;
+    }
+
+    ul { padding:0; }
+
+    li {
+      list-style:none;
+      background:#f2f2f2;
+      margin:8px 0;
+      padding:10px;
+      border-radius:8px;
+      display:flex;
+      justify-content:space-between;
+    }
+
+    .done {
+      text-decoration:line-through;
+      color:gray;
+    }
+
+    .dark {
+      background:black;
+      color:white;
+    }
+
+    .dark .container {
+      background:#222;
+      color:white;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+  <h2>🔥 Pro Todo</h2>
+
+  <input type="text" id="taskInput" placeholder="Enter task">
+  <input type="date" id="dateInput">
+<input type="time" id="timeInput">
+
+  <input type="text" id="searchInput" placeholder="Search..." onkeyup="showTasks()">
+
+  <div>
+    <button onclick="addTask()">Add</button>
+    <button onclick="toggleDarkMode()">🌙</button>
+    <button onclick="clearAll()">🗑️</button>
+  </div>
+
+  <p id="counter"></p>
+
+  <ul id="taskList"></ul>
+</div>
+<script>
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+let sound = new Audio("https://www.soundjay.com/buttons/beep-01a.mp3");
+
+// 👉 IMPORTANT: user interaction unlock sound
+document.body.addEventListener("click", () => {
+  sound.play().then(() => {
+    sound.pause();
+    sound.currentTime = 0;
+  }).catch(()=>{});
+}, { once: true });
+
+function addTask(){
+  let text = document.getElementById("taskInput").value;
+  let date = document.getElementById("dateInput").value;
+  let time = document.getElementById("timeInput").value;
+
+  if(text==="") return;
+
+  let datetime = new Date(date + "T" + time);
+  tasks.push({text, datetime, done:false});
+  saveData();
+
+  document.getElementById("taskInput").value="";
+  showTasks();
+}
+
+function showTasks(){
+  let list = document.getElementById("taskList");
+  list.innerHTML="";
+
+  tasks.forEach((task,index)=>{
+    let li=document.createElement("li");
+
+    if(task.done){
+      li.classList.add("done");
+    }
+
+    let showTime = new Date(task.datetime).toLocaleString();
+
+    li.innerHTML = `
+      <span onclick="toggleTask(${index})">
+        ${task.text} (${showTime})
+      </span>
+      <button onclick="deleteTask(${index})">❌</button>
+    `;
+
+    list.appendChild(li);
+  });
+}
+
+function toggleTask(i){
+  tasks[i].done=!tasks[i].done;
+  saveData();
+  showTasks();
+}
+
+function deleteTask(i){
+  tasks.splice(i,1);
+  saveData();
+  showTasks();
+}
+
+function saveData(){
+  localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+// 🔔 PERFECT REMINDER SYSTEM
+setInterval(() => {
+  let now = new Date().getTime();
+
+  tasks.forEach(task => {
+    let taskTime = new Date(task.datetime).getTime();
+
+    // 1 minute window
+    if(!task.done && Math.abs(taskTime - now) < 15000){
+      sound.play().catch(()=>{});
+      alert("🔔 Reminder: " + task.text);
+      task.done = true; // repeat na ho
+      saveData();
+    }
+  });
+}, 5000);
+
+showTasks();
+</script>
+</body>
+</html>
